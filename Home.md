@@ -91,7 +91,32 @@ instance Random Day where
 getDay :: IO Day 
 getDay = Q.generate $ Q.choose (Monday, Friday)
 ```
-We have to define functions `randomR` and `random` which works like the setting the distribution probability of your data. In the upper case you can see that we use uniform distribution. 
+We have to define functions `randomR` and `random` which works like the setting the distribution probability of your data. In the upper case, you can see that we use uniform distribution. Another examples how to implement this can be found in src folder.
+
+# Conditional laws
+In the previous chapters, we saw that QuickCheck randomly selects test examples based on the given generator. But, what if we want to have some data structure in which second data is depended on the first one. So let's say we have `(Int, Int)` and we want that first value is lower or equal to the second one, and we want that QuickCheck creates only test examples that satisfied that condition. 
+```
+checkMax :: Int -> Int -> Q.Property 
+checkMax x y = x <= y Q.==> max x y == y
+```
+We can imgaine that like this:  if condition is valid ==> check if the proptery is valid.
+Other examples can be found in the src directory.
+
+# Arbitrary 
+QuickCheck introduces a type class `Arbitrary` with the following structure. 
+```
+class Arbitrary a where
+    arbitrary :: Gen a
+```
+Here we can see Gen a, which we mentioned above, but let's remember ourself. Gen a is an abstract type representing a generator for type a. Programmer can used one built in QuickCheck or built a custom generator like we did above. `Gen a` is defined like this:
+```
+netype Gen a = Gen (Rand -> a)
+```
+, where `Rand` is a random number seed, so on the upper function we can look like a generator of a type a. Gen is also an instance of Haskell's class `Monad` because we need to build complex generators from simpler ones ( bind operator). So now let's try to define a generator for pair. 
+```
+instance (Arbitrary a,  Arbitrary b) => Arbitrary (a, b) where
+   arbitrary = liftM2 (,) arbitrary arbitrary
+```
 
 # Another useful function
 One also usefull function from **QuickCheck** is `sized` which can be used to construct generators that depend on a size parameter.
